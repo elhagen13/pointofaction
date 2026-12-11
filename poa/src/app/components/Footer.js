@@ -60,6 +60,8 @@ const Footer = () => {
           <Link href="/services/vinyl" className={styles.link}>Vinyl Printing & Cutting</Link>
           <Link href="/services/laser" className={styles.link}>Laser Etching</Link>
           <Link href="/services/film" className={styles.link}>Direct to Film</Link>
+          <Link href="/services/patches" className={styles.link}>Patches</Link>
+
         </div>
         <div className={styles.admin}>
           <a href="/admin">Admin</a>
