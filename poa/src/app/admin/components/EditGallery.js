@@ -35,7 +35,7 @@ function AddGalleryItem({ onClose, handleChange }) {
 
   const filteredCompanies = useMemo(() => {
     return companies.filter((company) =>
-      company.company.includes(companySearch)
+      company.company.includes(companySearch),
     );
   }, [companies, companySearch]);
 
@@ -96,7 +96,7 @@ function AddGalleryItem({ onClose, handleChange }) {
                       <span onClick={() => existingCompanyClick(company)}>
                         {company.company}
                       </span>
-                    )
+                    ),
                 )}
               </div>
             )}
@@ -131,6 +131,7 @@ function AddItem({ companyName, addCompany, onClose, handleChange }) {
   const [logoFieldsVisible, setLogoFieldsVisible] = useState(true);
   const [productFieldsVisible, setProductFieldsVisible] = useState(true);
   const [type, setType] = useState("");
+  const [patchType, setPatchType] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const SERVICE_TYPES = [
@@ -143,7 +144,6 @@ function AddItem({ companyName, addCompany, onClose, handleChange }) {
   ];
 
   const handleUploadImage = async (e, type) => {
-    console.log("hello", logoLink, uploading);
     if (uploading) return;
     setUploading(type);
     const file = e.target.files[0];
@@ -184,7 +184,10 @@ function AddItem({ companyName, addCompany, onClose, handleChange }) {
         productImage: finalImageLink,
         companyImage: finalLogoLink || null,
         type: type,
+        ...(type == "Patches" && patchType && { patchType: patchType }),
       };
+
+      console.log(imageData);
 
       const response = await fetch("/api/galleryImages", {
         method: "POST",
@@ -206,6 +209,7 @@ function AddItem({ companyName, addCompany, onClose, handleChange }) {
         console.error("Error creating company:", data.error);
         console.error("Details:", data.details);
         alert("Error creating company: " + (data.error || "Unknown error"));
+        setSubmitting(false);
         return false;
       }
     } catch (error) {
@@ -344,6 +348,32 @@ function AddItem({ companyName, addCompany, onClose, handleChange }) {
           </option>
         ))}
       </select>
+      {type == "Patches" && (
+        <select
+          className={styles.input}
+          value={patchType}
+          onChange={(e) => setPatchType(e.target.value)}
+        >
+          <option key="Leather" value="Leather">
+            Leather
+          </option>
+          <option key="PVC" value="PVC">
+            PVC
+          </option>
+          <option key="Woven" value="Woven">
+            Woven
+          </option>
+          <option key="Embroidered" value="Embroidered">
+            Embroidered
+          </option>
+          <option key="Printed" value="Printed">
+            Printed
+          </option>
+          <option key="Hybrid" value="Hybrid">
+            Hybrid
+          </option>
+        </select>
+      )}
       <button
         className={styles.button}
         disabled={
@@ -370,9 +400,9 @@ function EditGalleryItem({ onClose, handleChange, product }) {
   const [imageLink, setImageLink] = useState("");
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [editingCompany, setEditingCompany]= useState(null);
+  const [editingCompany, setEditingCompany] = useState(null);
   const [logoLink, setLogoLink] = useState("");
-  const [deleting, setDeleting] = useState(false)
+  const [deleting, setDeleting] = useState(false);
 
   const SERVICE_TYPES = [
     "Embroidery",
@@ -405,7 +435,7 @@ function EditGalleryItem({ onClose, handleChange, product }) {
   // Filter companies for dropdown
   const filteredCompanies = useMemo(() => {
     return companies.filter((c) =>
-      c.company.toLowerCase().includes(companySearch.toLowerCase())
+      c.company.toLowerCase().includes(companySearch.toLowerCase()),
     );
   }, [companies, companySearch]);
 
@@ -436,9 +466,9 @@ function EditGalleryItem({ onClose, handleChange, product }) {
       });
       const data = await res.json();
 
-      if(data.success && type == "logo"){
+      if (data.success && type == "logo") {
         setEditingCompany((prev) => ({ ...prev, image: data.url }));
-        setLogoLink(data.url)
+        setLogoLink(data.url);
       }
       if (data.success) {
         setEditItem((prev) => ({ ...prev, image: data.url }));
@@ -513,11 +543,14 @@ function EditGalleryItem({ onClose, handleChange, product }) {
     setSubmitting(true);
 
     try {
-      const response = await fetch(`/api/galleryImages/companies/${product._id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editingCompany),
-      });
+      const response = await fetch(
+        `/api/galleryImages/companies/${product._id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(editingCompany),
+        },
+      );
 
       const result = await response.json();
 
@@ -543,13 +576,19 @@ function EditGalleryItem({ onClose, handleChange, product }) {
 
             <div className={styles.companyGrid}>
               <div className={styles.sampleWork}>
-                <img src={product.image || "https://companystores.s3.us-east-1.amazonaws.com/gallery-images/Frame+42.jpg"} alt="logo" />
+                <img
+                  src={
+                    product.image ||
+                    "https://companystores.s3.us-east-1.amazonaws.com/gallery-images/Frame+42.jpg"
+                  }
+                  alt="logo"
+                />
 
                 <MdModeEdit
                   className={styles.editButton}
                   onClick={() => {
                     setEditingCompany(product);
-                    setLogoLink(product.image)
+                    setLogoLink(product.image);
                     setPage("editCompany");
                   }}
                 />
@@ -564,14 +603,13 @@ function EditGalleryItem({ onClose, handleChange, product }) {
                       setPage("edit");
                       setEditItem(item);
                       setCompanySearch(
-                        companyDict[item.companyId]?.company || ""
+                        companyDict[item.companyId]?.company || "",
                       );
                       setImageLink(item.image);
                     }}
                   />
                 </div>
               ))}
-              
             </div>
           </>
         )}
@@ -612,7 +650,7 @@ function EditGalleryItem({ onClose, handleChange, product }) {
                     onChange={(e) => setCompanySearch(e.target.value)}
                     onBlur={() => {
                       const match = companies.find(
-                        (c) => c.company === companySearch
+                        (c) => c.company === companySearch,
                       );
                       if (match)
                         setEditItem((prev) => ({
@@ -701,28 +739,56 @@ function EditGalleryItem({ onClose, handleChange, product }) {
                     </option>
                   ))}
                 </select>
+                {editItem.type == "Patches" && (
+                  <select
+                    className={styles.input}
+                    value={editItem.patchType || ""}
+                    onChange={(e) =>
+                      setEditItem((prev) => ({ ...prev, patchType: e.target.value }))
+                    }
+                  >
+                    <option key="Leather" value="Leather">
+                      Leather
+                    </option>
+                    <option key="PVC" value="PVC">
+                      PVC
+                    </option>
+                    <option key="Woven" value="Woven">
+                      Woven
+                    </option>
+                    <option key="Embroidered" value="Embroidered">
+                      Embroidered
+                    </option>
+                    <option key="Printed" value="Printed">
+                      Printed
+                    </option>
+                    <option key="Hybrid" value="Hybrid">
+                      Hybrid
+                    </option>
+                  </select>
+                )}
 
                 {/* Save Button */}
                 <div className={styles.spaceApart}>
-                <button
-                  className={styles.button}
-                  style={{backgroundColor:"#be6c6cff"}}
-                  onClick={handleDelete}
-                >
-                  {deleting ? "Deleting..." : "Delete"}
-                </button>
-                <button
-                  className={styles.button}
-                  disabled={
-                    submitting ||
-                    !editItem.type ||
-                    !editItem.image ||
-                    (!editItem.company && !editItem.companyId)
-                  }
-                  onClick={handleSubmit}
-                >
-                  {submitting ? "Saving..." : "Save Changes"}
-                </button>
+                  <button
+                    className={styles.button}
+                    style={{ backgroundColor: "#be6c6cff" }}
+                    onClick={handleDelete}
+                  >
+                    {deleting ? "Deleting..." : "Delete"}
+                  </button>
+                  <button
+                    className={styles.button}
+                    disabled={
+                      submitting ||
+                      !editItem.type ||
+                      !editItem.image ||
+                      (!editItem.company && !editItem.companyId)
+                    }
+                    onClick={handleSubmit}
+                  >
+                    {submitting ? "Saving..." : "Save Changes"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -744,18 +810,25 @@ function EditGalleryItem({ onClose, handleChange, product }) {
               Editing {product.company}
             </h2>
             <h3>Company Name</h3>
-            <input className={styles.input} value={editingCompany.company} onChange={(e) => setEditingCompany({...editingCompany, company: e.target.value})}></input>
-            
-            <h3>Upload Logo</h3>          
-            <div
-              className={`${styles.fields}`}
-            >
+            <input
+              className={styles.input}
+              value={editingCompany.company}
+              onChange={(e) =>
+                setEditingCompany({
+                  ...editingCompany,
+                  company: e.target.value,
+                })
+              }
+            ></input>
+
+            <h3>Upload Logo</h3>
+            <div className={`${styles.fields}`}>
               <h5>Image Link</h5>
               <input
                 className={styles.input}
                 onBlur={() => {
                   if (logoLink !== "") {
-                    setEditingCompany({...editingCompany, image: logoLink});
+                    setEditingCompany({ ...editingCompany, image: logoLink });
                   }
                 }}
                 value={logoLink}
@@ -785,13 +858,13 @@ function EditGalleryItem({ onClose, handleChange, product }) {
               </div>
             )}
             <button
-                  className={styles.button}
-                  disabled={
-                    submitting || !editingCompany.company || !editingCompany.image
-                  }
-                  onClick={handleSubmitCompany}
-                >
-                  {submitting ? "Saving..." : "Save Changes"}
+              className={styles.button}
+              disabled={
+                submitting || !editingCompany.company || !editingCompany.image
+              }
+              onClick={handleSubmitCompany}
+            >
+              {submitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         )}
@@ -882,23 +955,25 @@ export default function GalleryItems() {
           </div>
         </div>
         <div className={styles.grid}>
-          {
-            filteredImages.map((company, index) => (
-              <div
-                className={styles.gridItem}
-                key={index}
-                onClick={() => setEditGalleryItemOpen(company)}
-              >
-                <div className={styles.imageContainer}>
-                  <img
-                    src={company.image || "https://companystores.s3.us-east-1.amazonaws.com/gallery-images/Frame+42.jpg"}
-                    className={styles.companyImage}
-                    alt={company.company}
-                  />
-                </div>
-                <div className={styles.companyName}>{company.company}</div>
+          {filteredImages.map((company, index) => (
+            <div
+              className={styles.gridItem}
+              key={index}
+              onClick={() => setEditGalleryItemOpen(company)}
+            >
+              <div className={styles.imageContainer}>
+                <img
+                  src={
+                    company.image ||
+                    "https://companystores.s3.us-east-1.amazonaws.com/gallery-images/Frame+42.jpg"
+                  }
+                  className={styles.companyImage}
+                  alt={company.company}
+                />
               </div>
-            ))}
+              <div className={styles.companyName}>{company.company}</div>
+            </div>
+          ))}
         </div>
       </div>
     </>

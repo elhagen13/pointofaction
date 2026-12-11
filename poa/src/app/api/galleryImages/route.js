@@ -75,7 +75,7 @@ export async function POST(request) {
     
     // Parse request body
     const body = await request.json();
-
+    console.log(body)
     let companyId;
     //if a company image has been uploaded then it
     if(body.companyImage){
@@ -98,7 +98,8 @@ export async function POST(request) {
    const result = await collection.insertOne({
       companyId: companyId,
       image: body.productImage.trim(),
-      type: body.type.trim()
+      type: body.type.trim(),
+      ...(body.patchType && {patchType: body.patchType.trim()})
     })
 
     if (result.acknowledged) {
