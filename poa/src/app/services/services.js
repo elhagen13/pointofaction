@@ -36,6 +36,16 @@ const services = {
         capabilities: ["Shirts", "Jackets", "Team Uniforms", "Signage", "Textiles"]
 
     },
+    patches: {
+        name: "Patches",
+        thumbnail: "/services/patch_thumbnail.jpeg",
+        link: "services/patches",
+        image: "/services/patches.png",
+        video: "/services/patches.mp4",
+        description: "Patches are a versatile way to add custom designs, logos, and artwork to garments and accessories. Available in both embroidered and PVC styles, patches can feature intricate stitched details or durable, flexible rubber-like designs. They can be customized in a variety of shapes, sizes, and colors to create a unique look for jackets, hats, bags, and other fabric items.",
+        capabilities: ["Hats", "Jackets", "Team Uniforms", "Textiles", "PVC", "Embroidery"]
+
+    },
     digitizing: {
         name: "Art Vectorizing & Digitizing",
         thumbnail: "/services/digitizing_thumbnail.jpeg",
