@@ -41,7 +41,7 @@ export async function GET(request, { params }) {
           success: false,
           error: "Invalid item ID format",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -183,8 +183,9 @@ export async function GET(request, { params }) {
                           in: {
                             $mergeObjects: [
                               "$$matchedDetail",
-                              { boxData: {
-                                $arrayElemAt: [
+                              {
+                                boxData: {
+                                  $arrayElemAt: [
                                     {
                                       $filter: {
                                         input: "$boxDetails",
@@ -198,7 +199,7 @@ export async function GET(request, { params }) {
                                     },
                                     0,
                                   ],
-                              },
+                                },
                                 brandData: {
                                   $arrayElemAt: [
                                     {
@@ -289,7 +290,7 @@ export async function GET(request, { params }) {
         error: "Failed to fetch items",
         details: error.message,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -306,7 +307,7 @@ export async function PATCH(request, { params }) {
     if (!ObjectId.isValid(id)) {
       return Response.json(
         { success: false, error: "Invalid reservation ID format" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -321,7 +322,7 @@ export async function PATCH(request, { params }) {
             ...(soIn && { soIn: soIn }),
             ...(orderTitle && { orderTitle: orderTitle }),
           },
-        }
+        },
       );
     }
 
@@ -340,7 +341,7 @@ export async function PATCH(request, { params }) {
             $set: {
               "items.$.quantReserved": newReserved,
             },
-          }
+          },
         );
 
         // If no existing item was updated, push new item
@@ -354,7 +355,7 @@ export async function PATCH(request, { params }) {
                   quantReserved: newReserved,
                 },
               },
-            }
+            },
           );
         }
       }
@@ -372,7 +373,7 @@ export async function PATCH(request, { params }) {
         error: "Failed to update reservation",
         details: error.message,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -381,203 +382,48 @@ export async function DELETE(request, { params }) {
   try {
     const { db } = await connectToDatabase();
     const collection = db.collection(COLLECTION_NAME);
-    const brands = db.collection("brands");
-    const sizes = db.collection("sizes");
-    const inventory = db.collection("inventory");
     const { id } = await params;
-    const { style, color, brand, size, quantityToRemove } =
-      await request.json();
 
-    console.log(style, color, brand, size, quantityToRemove);
-    // Get brandId and sizeId if needed (await the promises!)
-    let brandId = null;
-    let sizeId = null;
-
-    if (brand) {
-      const brandDoc = await brands.findOne({
-        brand: { $regex: `^${brand}$`, $options: "i" },
-      });
-      brandId = brandDoc?._id;
-    }
-
-    if (size) {
-      const sizeDoc = await sizes.findOne({
-        size: { $regex: `^${size}$`, $options: "i" },
-      });
-      sizeId = sizeDoc?._id;
+    if (!ObjectId.isValid(id)) {
+      return Response.json(
+        { success: false, error: "Invalid reservation ID format" },
+        { status: 400 },
+      );
     }
 
     const reservation = await collection.findOne({ _id: new ObjectId(id) });
 
-    const ids = reservation.items.map((item) => new ObjectId(item.itemId));
-    console.log(brandId, sizeId, style, color);
-    console.log(ids);
-    console.log(String(brandId), String(sizeId));
-
-    //find which objects in the reservation list have matching (style, color, brand, and size) && then
-    //cycle through and remove however many needed to be removed
-    const matchingObjects = await inventory
-      .find({
-        _id: { $in: ids },
-        style: style,
-        color: color,
-        ...(brandId && { brandId: String(brandId) }),
-        ...(sizeId && { sizeId: String(sizeId) }),
-      })
-      .toArray();
-
-    console.log(matchingObjects);
-
-    const reservationItemDict = {};
-    for (const item of reservation.items) {
-      reservationItemDict[item.itemId] = {
-        quantReserved: item.quantReserved,
-        pulled: item.pulled,
-      };
+    if (!reservation) {
+      return Response.json(
+        { success: false, error: "Reservation not found" },
+        { status: 404 },
+      );
     }
 
-    console.log("Reservation Item Dict:", reservationItemDict);
-
-    // Sort by pulled quantity (ascending) - items with fewer pulled items first
-    // Then by reserved quantity (ascending) - items with less reserved as secondary priority
-    matchingObjects.sort((a, b) => {
-      const aId = String(a._id);
-      const bId = String(b._id);
-      const aPulled = reservationItemDict[aId].pulled || 0;
-      const bPulled = reservationItemDict[bId].pulled || 0;
-      const aReserved = a.reserved || 0;
-      const bReserved = b.reserved || 0;
-      // Primary sort: fewer pulled items first
-      if (aPulled !== bPulled) {
-        return aPulled - bPulled;
+    for (const item of reservation.items) {
+      const response = await db.collection("inventory").updateOne(
+        { _id: new ObjectId(item.itemId) },
+        {
+          $inc: {
+            quantity: item.pulled || 0,
+            reserved: -1 * (item.quantReserved - item.pulled),
+          },
+        },
+      );
+      if (response.matchedCount === 0) {
+        throw new Error("Item failed to return");
       }
-      // Secondary sort: fewer reserved items first (if pulled is equal)
-      return aReserved - bReserved;
+    }
+
+    const deleteResponse = await collection.deleteOne({
+      _id: new ObjectId(id),
     });
 
-    const matchingObjectDict = {};
-    for (const item of matchingObjects) {
-      matchingObjectDict[item._id] = item;
-    }
-
-    let quantity = quantityToRemove;
-    const updatesForReservation = [];
-    const updatesForInventory = [];
-    console.log("Quantity:", quantity);
-    console.log(matchingObjects);
-
-    // Process each matching object and reduce quantities
-    // Now prioritizing items with fewer pulled items
-    for (const matchingObj of matchingObjects) {
-      console.log("Matching", matchingObj, "Pulled:", matchingObj.pulled || 0);
-      if (quantity <= 0) break;
-
-      const itemIdStr = String(matchingObj._id);
-      const currentReserved = reservationItemDict[itemIdStr].quantReserved || 0;
-      const currentPulled = reservationItemDict[itemIdStr].pulled;
-      console.log("ItemIdStr: ", itemIdStr);
-      console.log("Current Reserved:", currentReserved);
-      console.log("Pulled:", matchingObj.pulled || 0);
-
-      if (currentReserved > 0) {
-        const toRemove = Math.min(quantity, currentReserved);
-        const newReserved = currentReserved - toRemove;
-
-        // Track the update for reservation
-        updatesForReservation.push({
-          itemId: itemIdStr,
-          newQuantReserved: newReserved,
-          reduceBy: toRemove,
-        });
-
-        // Track the update for inventory (reduce reserved amount)
-        updatesForInventory.push({
-          itemId: matchingObj._id,
-          reduceBy: toRemove,
-        });
-
-        quantity -= toRemove;
-        console.log(
-          `Removing ${toRemove} from item with ${matchingObj.pulled || 0} pulled`
-        );
-      }
-    }
-
-    // Validate ObjectId format
-    if (!ObjectId.isValid(id)) {
-      return Response.json(
-        { success: false, error: "Invalid reservation ID format" },
-        { status: 400 }
-      );
-    }
-
-    // Update reservation items
-    for (const update of updatesForReservation) {
-      if (update.newQuantReserved === 0) {
-        // Remove the item from reservation if quantity becomes 0
-        await collection.updateOne(
-          { _id: new ObjectId(id) },
-          {
-            $pull: {
-              items: { itemId: update.itemId },
-            },
-          }
-        );
-      } else {
-        // Get current pulled amount from reservation
-        const currentReservationItem = await collection.findOne({
-          _id: new ObjectId(id),
-          "items.itemId": update.itemId,
-        });
-
-        const currentReservationData = currentReservationItem.items.find(
-          (item) => item.itemId === update.itemId
-        );
-
-        const currentPulled = currentReservationData?.pulled || 0;
-
-        // Logic: If new reserved amount is less than current pulled,
-        // set pulled equal to new reserved amount
-        const newPulled = Math.min(currentPulled, update.newQuantReserved);
-
-        await collection.updateOne(
-          {
-            _id: new ObjectId(id),
-            "items.itemId": update.itemId,
-          },
-          {
-            $set: {
-              "items.$.quantReserved": update.newQuantReserved,
-              "items.$.pulled": newPulled,
-            },
-          }
-        );
-      }
-    }
-
-    // Update inventory items (reduce reserved quantities)
-    for (const update of updatesForInventory) {
-      const currentItem = await inventory.findOne({ _id: update.itemId });
-      const newReserved = Math.max(
-        0,
-        (currentItem.reserved || 0) - update.reduceBy
-      );
-
-      await inventory.updateOne(
-        { _id: update.itemId },
-        {
-          $set: {
-            reserved: newReserved,
-          },
-        }
-      );
-    }
+    console.log(deleteResponse);
 
     return Response.json({
       success: true,
       message: "Reservation updated successfully",
-      removedQuantity: quantityToRemove - quantity,
-      remainingToRemove: quantity,
     });
   } catch (error) {
     console.error("DELETE error:", error);
@@ -587,7 +433,7 @@ export async function DELETE(request, { params }) {
         error: "Failed to update reservation",
         details: error.message,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

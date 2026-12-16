@@ -37,6 +37,7 @@ export async function PATCH(request, { params }) {
     const { id, itemId } = await params;
 
     const { newAmount, history, patchType } = await request.json();
+    console.log(id, itemId, newAmount, history, patchType)
 
     // Validate ObjectId format
     if (!ObjectId.isValid(id)) {
@@ -66,6 +67,8 @@ export async function PATCH(request, { params }) {
     const existingItem = await inventory.findOne({
       _id: new ObjectId(itemId),
     });
+
+    console.log(existingItem)
 
     if (!existingReservation || !existingItem)
       throw Error("Reservation or item does not exist");

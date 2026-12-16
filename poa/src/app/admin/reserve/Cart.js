@@ -1,11 +1,10 @@
 import styles from "./reserve.module.css";
 import { useState, useEffect } from "react";
 import { FaCheckCircle, FaRegTrashAlt, FaTrash } from "react-icons/fa";
-import { TbShoppingCartCancel } from "react-icons/tb"
+import { TbShoppingCartCancel } from "react-icons/tb";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { IoIosCheckmarkCircle } from "react-icons/io";
-
 
 export default function Cart({
   onClose,
@@ -15,7 +14,6 @@ export default function Cart({
   fullInventory,
   refresh,
 }) {
-
   const router = useRouter();
   const [cart, setCart] = useState([]);
   const [groupedCart, setGroupedCart] = useState({});
@@ -28,13 +26,13 @@ export default function Cart({
   const [boxOptions, setBoxOptions] = useState({});
   const [optionsIndex, setOptionsIndex] = useState(0);
 
-  const [currentStatus, setCurrentStatus] = useState([])
+  const [currentStatus, setCurrentStatus] = useState([]);
 
   const { user } = useUser();
 
-  const [manualSelections, setManualSelections] = useState({})
+  const [manualSelections, setManualSelections] = useState({});
 
-  const [recommendedIndexes, setRecommendedIndexes] = useState({})
+  const [recommendedIndexes, setRecommendedIndexes] = useState({});
 
   const [quantityCalculations, setQuantityCalculations] = useState({});
 
@@ -76,7 +74,6 @@ export default function Cart({
     setCart(getCartFromStorage());
   }, []);
 
-
   // Remove all items that match the group (style, brand, description, color)
   const removeGroupFromCart = (groupKey) => {
     const updatedCart = cart.filter((item) => {
@@ -88,7 +85,11 @@ export default function Cart({
     setCart(updatedCart);
   };
 
-  const calculateQuantityDistribution = (cartItemIndex, orderedBoxIds, recalculate = false) => {
+  const calculateQuantityDistribution = (
+    cartItemIndex,
+    orderedBoxIds,
+    recalculate = false,
+  ) => {
     const cartItem = cart[cartItemIndex];
     if (!cartItem) return { totalSelected: 0, distribution: {} };
 
@@ -100,19 +101,26 @@ export default function Cart({
     const currentOrder = selectionOrder[cartItemIndex] || [];
 
     // Only use orderedBoxIds if they match our current selection order
-    const validOrderedBoxIds = orderedBoxIds.filter(id => currentOrder.includes(id));
-    const finalOrderedBoxIds = validOrderedBoxIds.length > 0 ?
-      validOrderedBoxIds :
-      currentOrder.filter(id => orderedBoxIds.includes(id));
+    const validOrderedBoxIds = orderedBoxIds.filter((id) =>
+      currentOrder.includes(id),
+    );
+    const finalOrderedBoxIds =
+      validOrderedBoxIds.length > 0
+        ? validOrderedBoxIds
+        : currentOrder.filter((id) => orderedBoxIds.includes(id));
 
-    if (!recalculate && existingCalc &&
-      JSON.stringify(existingCalc.orderedBoxIds) === JSON.stringify(finalOrderedBoxIds)) {
+    if (
+      !recalculate &&
+      existingCalc &&
+      JSON.stringify(existingCalc.orderedBoxIds) ===
+        JSON.stringify(finalOrderedBoxIds)
+    ) {
       return existingCalc;
     }
 
-    const orderedBoxes = finalOrderedBoxIds.map(boxId =>
-      itemBoxOptions.find(box => box._id === boxId)
-    ).filter(Boolean);
+    const orderedBoxes = finalOrderedBoxIds
+      .map((boxId) => itemBoxOptions.find((box) => box._id === boxId))
+      .filter(Boolean);
 
     let remainingNeeded = cartItem.quantity;
     const distribution = {};
@@ -134,7 +142,7 @@ export default function Cart({
     const result = {
       totalSelected: Math.min(totalSelected, cartItem.quantity),
       distribution,
-      orderedBoxIds: finalOrderedBoxIds
+      orderedBoxIds: finalOrderedBoxIds,
     };
 
     return result;
@@ -151,12 +159,15 @@ export default function Cart({
 
     if (orderedBoxIds.length === 0) return 0;
 
-    const calculation = calculateQuantityDistribution(cartItemIndex, orderedBoxIds);
+    const calculation = calculateQuantityDistribution(
+      cartItemIndex,
+      orderedBoxIds,
+    );
 
     // Update the stored calculation
-    setQuantityCalculations(prev => ({
+    setQuantityCalculations((prev) => ({
       ...prev,
-      [cartItemIndex]: calculation
+      [cartItemIndex]: calculation,
     }));
 
     return calculation.totalSelected;
@@ -165,18 +176,16 @@ export default function Cart({
   useEffect(() => {
     let arr = [];
     for (let i = 0; i < cart.length; i++) {
-      const quantity = calculateSelectedQuantity(i)
+      const quantity = calculateSelectedQuantity(i);
       arr.push(quantity);
-      console.log(quantity, "CART", cart[i])
-      if(i === optionsIndex && quantity >= cart[i].quantity){
-        console.log(quantity)
-        setOptionsIndex(optionsIndex + 1)
+      console.log(quantity, "CART", cart[i]);
+      if (i === optionsIndex && quantity >= cart[i].quantity) {
+        console.log(quantity);
+        setOptionsIndex(optionsIndex + 1);
       }
-
     }
     setCurrentStatus(arr);
   }, [cart, manualSelections, boxOptions]);
-
 
   useEffect(() => {
     const cartGrouped = {};
@@ -218,46 +227,51 @@ export default function Cart({
             Object.values(cur.sizes).reduce((pr, c) => {
               return pr + parseInt(c.price) * c.quantity;
             }, 0),
-          0
+          0,
         )
-        .toFixed(2)
+        .toFixed(2),
     );
   }, [groupedCart]);
 
-  const getMatching = async (style, color, brand, size, cartItemIndex, quantity) => {
+  const getMatching = async (
+    style,
+    color,
+    brand,
+    size,
+    cartItemIndex,
+    quantity,
+  ) => {
     try {
-      const matching = await fetch(`/api/catalog?style=${style}&color=${color}&brand=${brand}&size=${size}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
+      const matching = await fetch(
+        `/api/catalog?style=${style}&color=${color}&brand=${brand}&size=${size}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
         },
-
-      });
-
+      );
 
       if (!matching.ok) {
         const errorData = await matching.json();
         throw new Error(errorData.error || `HTTP ${matching.status}`);
       }
 
-      const data = await matching.json()
+      const data = await matching.json();
 
-      console.log("DATA", data)
+      console.log("DATA", data);
 
-      setBoxOptions(prev => ({
+      setBoxOptions((prev) => ({
         ...prev,
-        [cartItemIndex]: data
+        [cartItemIndex]: data,
       }));
 
       return data;
-
-
     } catch (finalizeError) {
       console.error("Error finalizing reservation:", finalizeError);
       return null;
     }
-
-  }
+  };
 
   function findBestCombination(arr, target) {
     let bestResult = null;
@@ -266,29 +280,35 @@ export default function Cart({
     function calculateScore(combination) {
       const { indexes, sum, boxCount } = combination;
 
-      if (sum < target) return -Infinity
+      if (sum < target) return -Infinity;
       // Calculate how much we're ACTUALLY taking from each box sequentially
       let remaining = target;
-      const takeAmounts = indexes.map(i => {
+      const takeAmounts = indexes.map((i) => {
         const take = Math.min(arr[i], remaining);
         remaining -= take;
         return take;
       });
 
       // Count how many boxes we're completely emptying
-      const completelyEmptiedBoxes = takeAmounts.filter((take, idx) =>
-        take === arr[indexes[idx]]
+      const completelyEmptiedBoxes = takeAmounts.filter(
+        (take, idx) => take === arr[indexes[idx]],
       ).length;
 
       // Rest of your scoring logic...
-      const exactMatchBonus = (sum === target) ? 1000 : 0;
+      const exactMatchBonus = sum === target ? 1000 : 0;
       const emptyBoxBonus = completelyEmptiedBoxes * 100;
       const fewBoxesBonus = -boxCount * 10;
       const wastePenalty = sum > target ? -(sum - target) * 5 : 0;
-      const proximityBonus = exactMatchBonus === 0 ? -Math.abs(sum - target) : 0;
+      const proximityBonus =
+        exactMatchBonus === 0 ? -Math.abs(sum - target) : 0;
 
-
-      return exactMatchBonus + emptyBoxBonus + fewBoxesBonus + wastePenalty + proximityBonus;
+      return (
+        exactMatchBonus +
+        emptyBoxBonus +
+        fewBoxesBonus +
+        wastePenalty +
+        proximityBonus
+      );
     }
 
     function backtrack(index, currentSum, currentIndexes) {
@@ -297,11 +317,13 @@ export default function Cart({
         if (currentIndexes.length > 0) {
           const combination = {
             indexes: [...currentIndexes],
-            values: currentIndexes.map(i => arr[i]),
+            values: currentIndexes.map((i) => arr[i]),
             sum: currentSum,
             waste: Math.max(0, currentSum - target),
             boxCount: currentIndexes.length,
-            completelyEmptied: currentIndexes.filter(i => arr[i] <= target - (currentSum - arr[i])).length
+            completelyEmptied: currentIndexes.filter(
+              (i) => arr[i] <= target - (currentSum - arr[i]),
+            ).length,
           };
 
           const score = calculateScore(combination);
@@ -317,7 +339,8 @@ export default function Cart({
 
       // Continue exploring
       for (let i = index; i < arr.length; i++) {
-        if (arr[i] > 0 && currentSum + arr[i] <= target * 2) { // Don't go too far over
+        if (arr[i] > 0 && currentSum + arr[i] <= target * 2) {
+          // Don't go too far over
           currentIndexes.push(i);
           backtrack(i + 1, currentSum + arr[i], currentIndexes);
           currentIndexes.pop();
@@ -329,23 +352,25 @@ export default function Cart({
 
     if (bestResult) {
       // Add detailed info about what's being taken from each box
-      bestResult.takeDetails = bestResult.indexes.map(i => ({
+      bestResult.takeDetails = bestResult.indexes.map((i) => ({
         boxIndex: i,
         available: arr[i],
         taking: Math.min(arr[i], target),
         remaining: arr[i] - Math.min(arr[i], target),
-        completelyEmptied: Math.min(arr[i], target) === arr[i]
+        completelyEmptied: Math.min(arr[i], target) === arr[i],
       }));
     }
 
-    return bestResult || {
-      indexes: [],
-      values: [],
-      sum: 0,
-      waste: Infinity,
-      boxCount: 0,
-      message: 'No valid combination found'
-    };
+    return (
+      bestResult || {
+        indexes: [],
+        values: [],
+        sum: 0,
+        waste: Infinity,
+        boxCount: 0,
+        message: "No valid combination found",
+      }
+    );
   }
 
   // Fetch all box options on cart load and calculate recommendations
@@ -361,13 +386,18 @@ export default function Cart({
           cartItem.brand,
           cartItem.size,
           index,
-          cartItem.quantity
+          cartItem.quantity,
         );
 
         // Calculate recommendations immediately after fetching
         if (data && data.length > 0) {
-          const numArr = data.map(item => item.quantity - (item.reserved || 0));
-          const bestCombination = findBestCombination(numArr, cartItem.quantity);
+          const numArr = data.map(
+            (item) => item.quantity - (item.reserved || 0),
+          );
+          const bestCombination = findBestCombination(
+            numArr,
+            cartItem.quantity,
+          );
           newRecommendations[index] = bestCombination.indexes;
         }
       }
@@ -381,7 +411,7 @@ export default function Cart({
   }, [cart]);
 
   const reserveCart = async (e) => {
-    if(submitting) return
+    if (submitting) return;
     e.preventDefault();
     setSubmitting(true);
 
@@ -397,11 +427,17 @@ export default function Cart({
 
           // Only process selected boxes
           if (manualSelections[selectionKey]) {
-            const quantityFromBox = getQuantityFromBox(box, parseInt(cartItemIndex));
+            const quantityFromBox = getQuantityFromBox(
+              box,
+              parseInt(cartItemIndex),
+            );
 
             if (quantityFromBox > 0) {
               try {
-                const reservation = await uploadReserveManual(box._id, quantityFromBox);
+                const reservation = await uploadReserveManual(
+                  box._id,
+                  quantityFromBox,
+                );
                 if (reservation.ok) {
                   const data = await reservation.json();
                   reservationResults.push({
@@ -428,18 +464,20 @@ export default function Cart({
         }
       }
 
-
-
-
       // Check if there were any failures
       if (failedReservations.length > 0) {
         console.error("Failed reservations:", failedReservations);
 
-        const errorMessages = failedReservations.map(failure =>
-          `${failure.item.style} (${failure.item.color}): ${failure.error}`
-        ).join('\n');
+        const errorMessages = failedReservations
+          .map(
+            (failure) =>
+              `${failure.item.style} (${failure.item.color}): ${failure.error}`,
+          )
+          .join("\n");
 
-        alert(`Cannot complete reservation due to the following errors:\n\n${errorMessages}`);
+        alert(
+          `Cannot complete reservation due to the following errors:\n\n${errorMessages}`,
+        );
 
         setSubmitting(false);
         return; // Exit early - don't create reservation
@@ -447,7 +485,6 @@ export default function Cart({
 
       // Only proceed if all items were successfully reserved
       console.log("All items successfully reserved:", reservationResults);
-  
 
       let items = [];
       for (const res of reservationResults) {
@@ -457,9 +494,16 @@ export default function Cart({
             image: item.image,
             color: item.color,
             style: item.style,
-            brand: brandDict[item.brand.toString()]?.brand || item.brand || "No Brand",
-            size: sizeDict[item.size.toString()]?.size || item.size || "No Size",
-            description: descriptionDict[item.description?.toString()]?.description || item.description || "No Description",
+            brand:
+              brandDict[item.brand.toString()]?.brand ||
+              item.brand ||
+              "No Brand",
+            size:
+              sizeDict[item.size.toString()]?.size || item.size || "No Size",
+            description:
+              descriptionDict[item.description?.toString()]?.description ||
+              item.description ||
+              "No Description",
             location: item.location,
             boxId: item.boxId || "N/A",
             quantReserved: item.quantityReservedFromThisItem,
@@ -487,45 +531,61 @@ export default function Cart({
 
         if (!completeReservation.ok) {
           const errorData = await completeReservation.json();
-          throw new Error(errorData.error || `HTTP ${completeReservation.status}`);
+          throw new Error(
+            errorData.error || `HTTP ${completeReservation.status}`,
+          );
         }
 
-        const data = await completeReservation.json()
+        const data = await completeReservation.json();
 
+        // Reservation successfully created — clear cart
+        setCart([]);
+        setGroupedCart({});
+        setManualSelections({});
+        setSelectionOrder({});
+        setQuantityCalculations({});
+        setBoxOptions({});
+        setRecommendedIndexes({});
+        setCurrentStatus([]);
+
+        saveCartToStorage([]);
+
+        // Refresh inventory
+        refresh();
+
+        // Send email notification
         const formData = new FormData();
-        formData.append('formType', 'product-reservation');
-        formData.append('customer', user.fullName);
-        formData.append('email', user.primaryEmailAddress)
-        formData.append('reservation', data.data.sequentialId);
-        formData.append('orderTitle', orderTitle);
-        formData.append('soIn', soin);
-        formData.append('reservationQuantity', Object.values(cart).reduce((a, b) => a + b.quantity, 0))
-        formData.append('link', `www.pointofaction.com/admin/reservations?id=${data.data._id}`)
+        formData.append("formType", "product-reservation");
+        formData.append("customer", user.fullName);
+        formData.append("email", user.primaryEmailAddress.emailAddress);
+        formData.append("reservation", data.data.sequentialId);
+        formData.append("orderTitle", orderTitle);
+        formData.append("soIn", soin);
+        formData.append(
+          "reservationQuantity",
+          Object.values(cart).reduce((a, b) => a + b.quantity, 0),
+        );
+        formData.append(
+          "link",
+          `www.pointofaction.com/admin/reservations?id=${data.data._id}`,
+        );
 
-        console.log()
-        // Send form data to API
-        const emailResponse = await fetch('/api/resend', {
-          method: 'POST',
+        onClose();
+
+        const emailResponse = await fetch("/api/resend", {
+          method: "POST",
           body: formData,
         });
 
-        if (!emailResponse.ok) throw Error
+        if (!emailResponse.ok) {
+          console.error("Reservation created, but email notification failed.");
+        }
 
-        // Success! Clear cart and close
-        setCart([]);
-        setGroupedCart({});
-        refresh();
-        saveCartToStorage([]);
-        onClose();
-        router.push(`/admin/reservations?id=${data.data._id}`)
-
-
-
+        router.push(`/admin/reservations?id=${data.data._id}`);
       } catch (finalizeError) {
         console.error("Error finalizing reservation:", finalizeError);
         alert("Items were reserved but failed to create final reservation");
       }
-
     } catch (error) {
       console.error("Cart reservation error:", error);
       alert("An error occurred while reserving items. Please try again.");
@@ -533,7 +593,6 @@ export default function Cart({
       setSubmitting(false);
     }
   };
-
 
   const uploadReserveManual = async (id, quantityToReserve) => {
     // Validate required fields
@@ -568,12 +627,12 @@ export default function Cart({
   const handleBoxSelection = (item, cartItemIndex) => {
     const selectionKey = `${cartItemIndex}-${item._id}`;
     const wasSelected = manualSelections[selectionKey];
-    console.log("ITEM", item, "CARTINDEX", cartItemIndex)
+    console.log("ITEM", item, "CARTINDEX", cartItemIndex);
 
-    setManualSelections(prev => {
+    setManualSelections((prev) => {
       const newSelections = { ...prev };
       const currentOrder = selectionOrder[cartItemIndex] || [];
-      console.log(newSelections)
+      console.log(newSelections);
 
       if (wasSelected) {
         // Deselecting
@@ -581,36 +640,43 @@ export default function Cart({
 
         const isMostRecent = currentOrder[currentOrder.length - 1] === item._id;
 
-        const newOrder = currentOrder.filter(id => id !== item._id);
-        setSelectionOrder(prev => ({
+        const newOrder = currentOrder.filter((id) => id !== item._id);
+        setSelectionOrder((prev) => ({
           ...prev,
-          [cartItemIndex]: newOrder
+          [cartItemIndex]: newOrder,
         }));
 
         if (!isMostRecent) {
           // Recalculate because we're removing a box that's not the most recently selected
-          const calculation = calculateQuantityDistribution(cartItemIndex, newOrder, true);
-          setQuantityCalculations(prev => ({
+          const calculation = calculateQuantityDistribution(
+            cartItemIndex,
+            newOrder,
+            true,
+          );
+          setQuantityCalculations((prev) => ({
             ...prev,
-            [cartItemIndex]: calculation
+            [cartItemIndex]: calculation,
           }));
         }
-
       } else {
         // Selecting
         newSelections[selectionKey] = true;
 
         const newOrder = [...currentOrder, item._id];
-        setSelectionOrder(prev => ({
+        setSelectionOrder((prev) => ({
           ...prev,
-          [cartItemIndex]: newOrder
+          [cartItemIndex]: newOrder,
         }));
 
         // Recalculate for new selection
-        const calculation = calculateQuantityDistribution(cartItemIndex, newOrder, true);
-        setQuantityCalculations(prev => ({
+        const calculation = calculateQuantityDistribution(
+          cartItemIndex,
+          newOrder,
+          true,
+        );
+        setQuantityCalculations((prev) => ({
           ...prev,
-          [cartItemIndex]: calculation
+          [cartItemIndex]: calculation,
         }));
       }
 
@@ -618,14 +684,12 @@ export default function Cart({
     });
   };
 
-
   const getQuantityFromBox = (box, cartItemIndex) => {
     const calculation = quantityCalculations[cartItemIndex];
     if (!calculation || !calculation.distribution) return 0;
 
     return calculation.distribution[box._id] || 0;
   };
-
 
   const selectRecommended = () => {
     const newSelections = {};
@@ -648,7 +712,11 @@ export default function Cart({
         newSelectionOrder[cartIndex] = orderedBoxIds;
 
         // Calculate quantities for this cart item
-        const calculation = calculateQuantityDistribution(cartIndex, orderedBoxIds, true);
+        const calculation = calculateQuantityDistribution(
+          cartIndex,
+          orderedBoxIds,
+          true,
+        );
         newQuantityCalculations[cartIndex] = calculation;
       }
     });
@@ -659,21 +727,29 @@ export default function Cart({
     setQuantityCalculations(newQuantityCalculations);
   };
 
-  console.log(boxOptions)
+  console.log(boxOptions);
 
   return (
     <div className={styles.overlayBackground} onClick={handleOverlayClick}>
       <div className={styles.addItem} onClick={handleModalClick}>
-        {Object.entries(groupedCart).length > 0 ?
+        {Object.entries(groupedCart).length > 0 ? (
           <>
             {Object.entries(groupedCart).map(([groupKey, item], index) => (
               <div key={index} className={styles.cartRow}>
-                <div className={styles.imageContainer} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div
+                  className={styles.imageContainer}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
                   <img src={item.image} className={styles.rowImage}></img>
                 </div>
                 <div style={{ fontWeight: "bold" }}>
                   <div>
-                    {brandDict[item.brand]?.brand || item.brand || ""} {item.style}{" "}
+                    {brandDict[item.brand]?.brand || item.brand || ""}{" "}
+                    {item.style}{" "}
                     {descriptionDict[item.description]?.description ||
                       item.description ||
                       ""}
@@ -691,13 +767,19 @@ export default function Cart({
                   </div>
                   {Object.entries(item.sizes).map(([sizeKey, val]) => (
                     <div key={sizeKey} className={styles.column}>
-                      <div style={{ backgroundColor: "#a1b1cc", padding: "5px" }}>
+                      <div
+                        style={{ backgroundColor: "#a1b1cc", padding: "5px" }}
+                      >
                         {sizeKey}{" "}
                       </div>
-                      <div style={{ backgroundColor: "#b8c7e0", padding: "5px" }}>
+                      <div
+                        style={{ backgroundColor: "#b8c7e0", padding: "5px" }}
+                      >
                         {val.quantity}
                       </div>
-                      <div style={{ backgroundColor: "#c8d3e6", padding: "5px" }}>
+                      <div
+                        style={{ backgroundColor: "#c8d3e6", padding: "5px" }}
+                      >
                         ${val.price}
                       </div>
                     </div>
@@ -706,7 +788,9 @@ export default function Cart({
                     className={styles.column}
                     style={{ fontWeight: "bold", textAlign: "right" }}
                   >
-                    <div style={{ padding: "5px", fontWeight: "bold" }}>Total</div>
+                    <div style={{ padding: "5px", fontWeight: "bold" }}>
+                      Total
+                    </div>
                     <div style={{ padding: "5px" }}>
                       {Object.values(item.sizes).reduce((prev, cur) => {
                         return prev + cur.quantity;
@@ -730,53 +814,127 @@ export default function Cart({
               </div>
             ))}
             <div className={styles.autoSelectContainer}>
-              <button className={styles.autoSelect} onClick={selectRecommended} disabled={Object.entries(recommendedIndexes).length < 1}>Select Recommended</button>
+              <button
+                className={styles.autoSelect}
+                onClick={selectRecommended}
+                disabled={Object.entries(recommendedIndexes).length < 1}
+              >
+                Select Recommended
+              </button>
             </div>
 
             <div>
-              {
-                cart.map((cartItem, index) => (
-                  <>
-                    <div key={index} className={styles.manualSelection} onClick={() => setOptionsIndex(index)}>
-                      <div className={styles.imageContainer} style={{ display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                        <img src={cartItem.image} className={styles.rowImage}></img>
-                      </div>
-                      {cartItem.brand} {cartItem.style} {cartItem.description} {cartItem.size}
-                      <div style={{ marginLeft: "auto", fontSize: "32px", marginRight: "10px", color: (currentStatus[index] || 0) >= cartItem.quantity ? "green" : "black" }}>{currentStatus[index] || 0} / {cartItem.quantity}</div>
+              {cart.map((cartItem, index) => (
+                <>
+                  <div
+                    key={index}
+                    className={styles.manualSelection}
+                    onClick={() => setOptionsIndex(index)}
+                  >
+                    <div
+                      className={styles.imageContainer}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        position: "relative",
+                      }}
+                    >
+                      <img
+                        src={cartItem.image}
+                        className={styles.rowImage}
+                      ></img>
                     </div>
-                    <div className={`${styles.boxGrid} ${optionsIndex === index && boxOptions[index] ? styles.visible : styles.notVisible}`}>
-                      {
-                        boxOptions[index] && boxOptions[index].map((box, i) => {
-                          const quantityFromThisBox = getQuantityFromBox(box, index);
-                          const availableQuantity = box.quantity - (box.reserved || 0);
-                          const selectionKey = `${index}-${box._id}`;
-                          const isRecommended = recommendedIndexes[index]?.includes(i);
+                    {cartItem.brand} {cartItem.style} {cartItem.description}{" "}
+                    {cartItem.size}
+                    <div
+                      style={{
+                        marginLeft: "auto",
+                        fontSize: "32px",
+                        marginRight: "10px",
+                        color:
+                          (currentStatus[index] || 0) >= cartItem.quantity
+                            ? "green"
+                            : "black",
+                      }}
+                    >
+                      {currentStatus[index] || 0} / {cartItem.quantity}
+                    </div>
+                  </div>
+                  <div
+                    className={`${styles.boxGrid} ${optionsIndex === index && boxOptions[index] ? styles.visible : styles.notVisible}`}
+                  >
+                    {boxOptions[index] &&
+                      boxOptions[index].map((box, i) => {
+                        const quantityFromThisBox = getQuantityFromBox(
+                          box,
+                          index,
+                        );
+                        const availableQuantity =
+                          box.quantity - (box.reserved || 0);
+                        const selectionKey = `${index}-${box._id}`;
+                        const isRecommended =
+                          recommendedIndexes[index]?.includes(i);
 
-                          return (
-                            <div key={i} onClick={() => handleBoxSelection(box, index)}
-                              className={manualSelections[selectionKey] ? styles.selected : isRecommended ? styles.recommended : ""}
-                              style={{ position: "relative", display: "flex", flexDirection: "column", gap: "10px" }}>
-                              <h3>#{box.boxSequentialId}</h3>
-                              <div>Available: <span style={{ textDecoration: manualSelections[selectionKey] ? "line-through" : "" }}>{availableQuantity}
+                        return (
+                          <div
+                            key={i}
+                            onClick={() => handleBoxSelection(box, index)}
+                            className={
+                              manualSelections[selectionKey]
+                                ? styles.selected
+                                : isRecommended
+                                  ? styles.recommended
+                                  : ""
+                            }
+                            style={{
+                              position: "relative",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "10px",
+                            }}
+                          >
+                            <h3>#{box.boxSequentialId}</h3>
+                            <div>
+                              Available:{" "}
+                              <span
+                                style={{
+                                  textDecoration: manualSelections[selectionKey]
+                                    ? "line-through"
+                                    : "",
+                                }}
+                              >
+                                {availableQuantity}
                               </span>
-                                {manualSelections[selectionKey] ? `  ${parseInt(availableQuantity) - parseInt(quantityFromThisBox)}` : ""}
-
-                              </div>
-                              {manualSelections[selectionKey] && (
-                                <div style={{ color: "green", fontWeight: "bold" }}>
-                                  Taking: {quantityFromThisBox}
-                                </div>
-                              )}
-                              <IoIosCheckmarkCircle style={{ position: "absolute", right: "5px", bottom: "5px", display: manualSelections[selectionKey] ? "" : "none", color: "green" }} size={20} />
+                              {manualSelections[selectionKey]
+                                ? `  ${parseInt(availableQuantity) - parseInt(quantityFromThisBox)}`
+                                : ""}
                             </div>
-                          );
-                        })
-                      }
-                    </div>
-                  </>
-                ))
-              }
-
+                            {manualSelections[selectionKey] && (
+                              <div
+                                style={{ color: "green", fontWeight: "bold" }}
+                              >
+                                Taking: {quantityFromThisBox}
+                              </div>
+                            )}
+                            <IoIosCheckmarkCircle
+                              style={{
+                                position: "absolute",
+                                right: "5px",
+                                bottom: "5px",
+                                display: manualSelections[selectionKey]
+                                  ? ""
+                                  : "none",
+                                color: "green",
+                              }}
+                              size={20}
+                            />
+                          </div>
+                        );
+                      })}
+                  </div>
+                </>
+              ))}
             </div>
 
             <div
@@ -789,7 +947,11 @@ export default function Cart({
               }}
             >
               <div
-                style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
               >
                 <div
                   style={{
@@ -798,10 +960,15 @@ export default function Cart({
                     alignItems: "center",
                     gap: "5px",
                     fontWeight: "bold",
-                    justifyContent: "space-between"
+                    justifyContent: "space-between",
                   }}
                 >
-                  Order Title: <input className={styles.input} value={orderTitle} onChange={(e) => setOrderTitle(e.target.value)} />
+                  Order Title:{" "}
+                  <input
+                    className={styles.input}
+                    value={orderTitle}
+                    onChange={(e) => setOrderTitle(e.target.value)}
+                  />
                 </div>
                 <div
                   style={{
@@ -810,17 +977,26 @@ export default function Cart({
                     alignItems: "center",
                     gap: "5px",
                     fontWeight: "bold",
-                    justifyContent: "space-between"
+                    justifyContent: "space-between",
                   }}
                 >
-                  SO#/IN#: <input className={styles.input} value={soin} onChange={(e) => setSoIn(e.target.value)} />
+                  SO#/IN#:{" "}
+                  <input
+                    className={styles.input}
+                    value={soin}
+                    onChange={(e) => setSoIn(e.target.value)}
+                  />
                 </div>
               </div>
               <button
                 className={styles.shoppingButton}
                 style={{ height: "fit-content" }}
                 onClick={(e) => reserveCart(e)}
-                disabled={!cart.every((item, index) => item.quantity <= currentStatus[index])}
+                disabled={
+                  !cart.every(
+                    (item, index) => item.quantity <= currentStatus[index],
+                  )
+                }
               >
                 {submitting ? (
                   "Submitting..."
@@ -833,12 +1009,22 @@ export default function Cart({
               </button>
             </div>
           </>
-          :
-          <div style={{ fontWeight: "bold", fontSize: "30px", fontStyle: "italic", color: "#d6d6d6", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        ) : (
+          <div
+            style={{
+              fontWeight: "bold",
+              fontSize: "30px",
+              fontStyle: "italic",
+              color: "#d6d6d6",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+            }}
+          >
             Cart empty
             <TbShoppingCartCancel size={40} />
           </div>
-        }
+        )}
       </div>
     </div>
   );

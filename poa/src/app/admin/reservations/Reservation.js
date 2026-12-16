@@ -8,7 +8,7 @@ import ProgressBar from "./ProgressBar";
 import { FiDownload, FiEdit } from "react-icons/fi";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
-import { IoWarning } from "react-icons/io5";
+import { IoTrashBin, IoWarning } from "react-icons/io5";
 import jsPDF from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { RiArrowGoBackLine } from "react-icons/ri";
@@ -18,18 +18,18 @@ import { FaMobileScreen } from "react-icons/fa6";
 import { IoMdQrScanner, IoMdSwap } from "react-icons/io";
 import AlternativeView from "./AlternativeReservation";
 
-export default function Reservation({ onClose, reservation }) {
+export default function Reservation({ onClose, reservation, refresh }) {
   {
     console.log(reservation);
   }
   return (
     <Overlay onClose={onClose} isVisible={true}>
-      <Order reservation={reservation} />
+      <Order reservation={reservation} onClose={onClose} refreshReservations={refresh}/>
     </Overlay>
   );
 }
 
-const Order = ({ reservation }) => {
+const Order = ({ reservation, onClose, refreshReservations }) => {
   const [status, setStatus] = useState(reservation.status);
   const [reservationItems, setReservationItems] = useState([]);
   const [detailedReservation, setDetailedReservation] = useState({});
@@ -316,14 +316,15 @@ const Order = ({ reservation }) => {
     }
   };
 
-  const handleQuantityChange = async (type, quantity) => {
+  const handleQuantityChange = async (type, quantity, index = null) => {
     if (submitting) return;
+  
     if (!quantity || quantity <= 0) {
       alert("Please enter a valid return quantity");
       return;
     }
 
-    const item = reservationItems[returnIndex];
+    const item = reservationItems[index ? index : returnIndex];
     const itemId = item._id;
     const currentPulled = reservationDict[itemId].pulled;
     const currentReserved = reservationDict[itemId].quantReserved;
@@ -387,6 +388,24 @@ const Order = ({ reservation }) => {
 
     setSubmitting(false);
   };
+
+  const deleteReservation = async() => {
+   
+      const result = await fetch(
+        `/api/catalog/reservation/${reservation._id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      if(result.ok){
+        onClose();
+        refreshReservations();
+      }
+  }
 
   const changeView = () => {
     let curView = view
@@ -510,6 +529,7 @@ const Order = ({ reservation }) => {
               />
             </button>
             <div className={styles.edit}>
+  
               <span style={{position: "relative"}}>
               <button className={styles.pullButton} onClick={() => setQrVisible(!qrVisible)}>
                   Scan QR
@@ -531,6 +551,10 @@ const Order = ({ reservation }) => {
               >
                 Download <FiDownload />
               </button>
+              <button className={styles.deleteButton} onClick={deleteReservation}>
+                  Delete & Return
+                  <IoTrashBin/>
+                </button>
               <Link href={`/admin/reservations/${reservation._id}`}>
                 <button className={styles.editButton}>
                   Edit <FiEdit />

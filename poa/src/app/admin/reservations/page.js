@@ -214,6 +214,7 @@ function ReservationsContent() {
         <Reservation
           onClose={() => setReservation(null)}
           reservation={reservation}
+          refresh={getReservations}
         />
       )}
     </div>

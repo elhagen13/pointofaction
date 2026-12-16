@@ -80,6 +80,12 @@
   color: rgb(208, 142, 0)
 }
 
+.edit .deleteButton:hover{
+  border: 2px solid rgb(208, 62, 0);
+  border-radius: 10px;
+  color: rgb(208, 62, 0);
+}
+
 .buttonContainer .swapButton:hover{
   border: 2px solid rgb(0, 0, 0);
   border-radius: 10px;
