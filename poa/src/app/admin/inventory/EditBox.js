@@ -17,6 +17,7 @@ import {
   IoIosCheckmarkCircle,
   IoIosRemoveCircle,
 } from "react-icons/io";
+import { BsDatabaseAdd } from "react-icons/bs";
 import { IoSearch, IoWarningSharp } from "react-icons/io5";
 import { FiMinimize2, FiMaximize2 } from "react-icons/fi";
 import { RiSwapBoxLine, RiSwapBoxFill } from "react-icons/ri";
@@ -97,7 +98,7 @@ const AddBox = ({
 }) => {
   const [boxDescription, setBoxDescription] = useState(box?.description || "");
   const [origDescription, setOrigDescription] = useState(
-    box?.description || ""
+    box?.description || "",
   );
   const [boxLocation, setBoxLocation] = useState(box?.location);
   const [origLocation, setOrigLocation] = useState(box?.location);
@@ -126,6 +127,7 @@ const AddBox = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const [uploadError, setUploadError] = useState(false);
+  const [uploadingCommon, setUploadingCommon] = useState(null);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [showImageOptions, setShowImageOptions] = useState(null);
   const [newItemOpen, setNewItemOpen] = useState(false);
@@ -254,7 +256,7 @@ const AddBox = ({
       anyDropdownOpen,
       searchDropdownOpen,
       isDropdownOpen,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -300,7 +302,7 @@ const AddBox = ({
       return options.descriptions;
     }
     return options.descriptions.filter((desc) =>
-      desc.description.toLowerCase().includes(descriptionSearch.toLowerCase())
+      desc.description.toLowerCase().includes(descriptionSearch.toLowerCase()),
     );
   }, [options?.descriptions, descriptionSearch]);
 
@@ -310,7 +312,7 @@ const AddBox = ({
       return options.brands;
     }
     return options.brands.filter((desc) =>
-      desc.brand.toLowerCase().includes(brandSearch.toLowerCase())
+      desc.brand.toLowerCase().includes(brandSearch.toLowerCase()),
     );
   }, [options?.brands, brandSearch]);
 
@@ -320,7 +322,7 @@ const AddBox = ({
       return options.sizes;
     }
     return options.sizes.filter((desc) =>
-      desc.size.toLowerCase().includes(sizeSearch.toLowerCase())
+      desc.size.toLowerCase().includes(sizeSearch.toLowerCase()),
     );
   }, [options?.sizes, sizeSearch]);
 
@@ -331,7 +333,7 @@ const AddBox = ({
       });
       const result = await response.json();
       const matchingItems = result.data.filter(
-        (item) => item.boxId === box._id
+        (item) => item.boxId === box._id,
       );
 
       const newItems = [];
@@ -345,7 +347,7 @@ const AddBox = ({
       setVisibility([...visibility, ...newItems]);
 
       setContents(
-        matchingItems.filter((item) => item.quantity > 0 && !item.archived)
+        matchingItems.filter((item) => item.quantity > 0 && !item.archived),
       );
       setOriginalContents(matchingItems);
 
@@ -386,7 +388,7 @@ const AddBox = ({
     (b) =>
       b.boxId.toLowerCase().includes(dropdownSearchTerm.toLowerCase()) ||
       b.description?.toLowerCase().includes(dropdownSearchTerm.toLowerCase()) ||
-      b.location?.toLowerCase().includes(dropdownSearchTerm.toLowerCase())
+      b.location?.toLowerCase().includes(dropdownSearchTerm.toLowerCase()),
   );
 
   const sizeDict = useMemo(() => {
@@ -565,7 +567,7 @@ const AddBox = ({
             return { ...item, image: imageUrlInput };
           }
           return item;
-        })
+        }),
       );
     } else if (type === "content") {
       // Update current item being added
@@ -607,7 +609,7 @@ const AddBox = ({
                 return { ...item, image: result.url };
               }
               return item;
-            })
+            }),
           );
         } else if (type === "content") {
           // Update current item being added
@@ -672,14 +674,14 @@ const AddBox = ({
           return { ...item, [field]: newValue };
         }
         return item;
-      })
+      }),
     );
   };
 
   const removeItem = async (indexToRemove) => {
     setUnsavedChanges(true);
     setContents((prevContents) =>
-      prevContents.filter((_, index) => index !== indexToRemove)
+      prevContents.filter((_, index) => index !== indexToRemove),
     );
   };
 
@@ -863,17 +865,17 @@ const AddBox = ({
 
     if (origDescription.trim() !== boxDescription.trim()) {
       change.changes.push(
-        `Box description changed: ${box?.description.trim()} -> ${boxDescription.trim()}`
+        `Box description changed: ${box?.description.trim()} -> ${boxDescription.trim()}`,
       );
     }
     if (origLocation.trim() !== boxLocation.trim()) {
       change.changes.push(
-        `Box location changed: ${box?.location.trim()} -> ${boxLocation.trim()}`
+        `Box location changed: ${box?.location.trim()} -> ${boxLocation.trim()}`,
       );
     }
     if (origImageUrl.trim() !== imageUrl.trim()) {
       change.changes.push(
-        `Box image changed: ${box?.image.trim()} -> ${imageUrl.trim()}`
+        `Box image changed: ${box?.image.trim()} -> ${imageUrl.trim()}`,
       );
     }
 
@@ -881,13 +883,13 @@ const AddBox = ({
       originalVisibility.includes("public") !== visibility.includes("public")
     ) {
       change.changes.push(
-        `Box privacy changed: ${originalVisibility.includes("public") ? "public" : "private"} -> ${visibility.includes("public") ? "public" : "private"}`
+        `Box privacy changed: ${originalVisibility.includes("public") ? "public" : "private"} -> ${visibility.includes("public") ? "public" : "private"}`,
       );
     }
 
     if (originalVisibility.includes("sale") !== visibility.includes("sale")) {
       change.changes.push(
-        `Box sale status changed: ${originalVisibility.includes("sale") ? "on sale" : "not on sale"} -> ${visibility.includes("sale") ? "on sale" : "not on sale"}`
+        `Box sale status changed: ${originalVisibility.includes("sale") ? "on sale" : "not on sale"} -> ${visibility.includes("sale") ? "on sale" : "not on sale"}`,
       );
     }
 
@@ -926,7 +928,7 @@ const AddBox = ({
           const origValue = getFieldValue(origContent, field);
           if (newValue && newValue !== origValue) {
             change.changes.push(
-              `Item (${itemDescriptor(newContent)}) ${field} changed: ${origValue} -> ${newValue}`
+              `Item (${itemDescriptor(newContent)}) ${field} changed: ${origValue} -> ${newValue}`,
             );
           }
         });
@@ -936,7 +938,7 @@ const AddBox = ({
     try {
       const itemsToDelete = originalContents.filter((original) => {
         return !currentContents.some(
-          (current) => current._id && current._id === original._id
+          (current) => current._id && current._id === original._id,
         );
       });
       for (const itemToDelete of itemsToDelete) {
@@ -950,7 +952,7 @@ const AddBox = ({
 
         try {
           change.changes.push(
-            `Item (${itemDescriptor(itemToDelete)}) removed from box.`
+            `Item (${itemDescriptor(itemToDelete)}) removed from box.`,
           );
           await removeItemDB(itemToDelete._id, itemToDelete);
         } catch (error) {
@@ -961,11 +963,11 @@ const AddBox = ({
       for (const content of currentContents) {
         if (content.removed) {
           change.changes.push(
-            `Item (${itemDescriptor(content)}) removed from box`
+            `Item (${itemDescriptor(content)}) removed from box`,
           );
         } else if (content.boxId && content.boxId !== box._id) {
           change.changes.push(
-            `Item (${itemDescriptor(content)}) moved from box ${getBox[box._id].boxId} -> ${getBox[content.boxId].boxId}`
+            `Item (${itemDescriptor(content)}) moved from box ${getBox[box._id].boxId} -> ${getBox[content.boxId].boxId}`,
           );
         }
         if (!content._id) {
@@ -1013,10 +1015,10 @@ const AddBox = ({
             sale: visibility.includes("sale"),
             pub: visibility.includes("public"),
           }),
-        }
+        },
       );
 
-      let newContents = []
+      let newContents = [];
       for (const content of currentContents) {
         try {
           //STEP 1: if it is taken out of the box, then change
@@ -1062,7 +1064,6 @@ const AddBox = ({
               const res = await itemResponse.json();
               console.log(res.data._id);
               newContents.push(res.data);
-
             } else if (contentChanged(content, origContentsDict)) {
               itemResponse = await fetch(`/api/inventory/item/${content._id}`, {
                 method: "PATCH",
@@ -1083,11 +1084,14 @@ const AddBox = ({
           console.error(`Error processing item:`, error);
           throw error;
         }
-      } 
+      }
       setOrigDescription(boxDescription);
       setOrigLocation(boxLocation);
       setOrigImageUrl(imageUrl);
-      setOriginalContents([...currentContents.filter(content => content._id), ...newContents]);
+      setOriginalContents([
+        ...currentContents.filter((content) => content._id),
+        ...newContents,
+      ]);
 
       setHistory([...history, change]);
       return true;
@@ -1112,7 +1116,7 @@ const AddBox = ({
                 headers: {
                   "Content-Type": "application/json",
                 },
-              }
+              },
             );
             const itemResult = await itemResponse.json();
             if (!itemResult.success) {
@@ -1195,7 +1199,7 @@ const AddBox = ({
       console.error("Error creating item:", itemResult.error);
       console.error("Details:", itemResult.details);
       alert(
-        "Error removing from box: " + (itemResult.error || "Unknown error")
+        "Error removing from box: " + (itemResult.error || "Unknown error"),
       );
       return false;
     }
@@ -1243,9 +1247,11 @@ const AddBox = ({
         " " +
         (item.color || "") +
         " " +
-        (item.description || descriptionDict[item.descriptionId]?.description || "") +
+        (item.description ||
+          descriptionDict[item.descriptionId]?.description ||
+          "") +
         " (" +
-        (item.style || "")  +
+        (item.style || "") +
         ")\n";
     });
     setBoxDescriptionWithTracking(retString);
@@ -1363,10 +1369,10 @@ const AddBox = ({
       // Position the dropdown after it renders
       setTimeout(() => {
         const dropdown = document.querySelector(
-          `[data-dropdown-index="${index}"] .dropdown`
+          `[data-dropdown-index="${index}"] .dropdown`,
         );
         const trigger = document.querySelector(
-          `[data-dropdown-index="${index}"]`
+          `[data-dropdown-index="${index}"]`,
         );
         positionDropdown(dropdown, trigger);
       }, 0);
@@ -1407,6 +1413,48 @@ const AddBox = ({
       "N/A"
     } $${preset.price}`;
   };
+
+  const uploadCommon = async (i) => {
+    if (uploadingCommon) return;
+    setUploadingCommon(i);
+    try {
+      const uploadBody = {
+        image: contents[i].image,
+        style: contents[i].style,
+        color: contents[i].color,
+        price: contents[i].price,
+        ...(contents[i].description && {
+          description: contents[i].description,
+        }),
+        ...(contents[i].descriptionId && {
+          descriptionId: contents[i].descriptionId,
+        }),
+        ...(contents[i].brand && { brand: contents[i].brand }),
+        ...(contents[i].brandId && { brandId: contents[i].brandId }),
+        ...(contents[i].size && { size: contents[i].size }),
+        ...(contents[i].sizeId && { sizeId: contents[i].sizeId }),
+      };
+
+      const response = await fetch("/api/details/common", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(uploadBody),
+      });
+
+      if (!response.ok) {
+        throw Error("Could not add item to common items");
+      }
+      refresh();
+
+    } catch {
+      alert("Could not add item to common items");
+    } finally {
+      setUploadingCommon(null);
+    }
+  };
+
   const DROPDOWN_CONFIGS = {
     description: {
       searchState: descriptionSearch,
@@ -1743,7 +1791,7 @@ const AddBox = ({
                             updateExistingContent(
                               index,
                               "style",
-                              e.target.value
+                              e.target.value,
                             )
                           }
                           className={`${styles.input} ${submitAttempted && !item.style && styles.inputError}`}
@@ -1789,7 +1837,7 @@ const AddBox = ({
                             updateExistingContent(
                               index,
                               "color",
-                              e.target.value
+                              e.target.value,
                             )
                           }
                           className={`${styles.input} ${submitAttempted && !item.color && styles.inputError}`}
@@ -1810,7 +1858,7 @@ const AddBox = ({
                             updateExistingContent(
                               index,
                               "quantity",
-                              parseInt(e.target.value) || ""
+                              parseInt(e.target.value) || "",
                             )
                           }
                           className={`${styles.input} ${submitAttempted && item.quantity == "" && styles.inputError}`}
@@ -1845,7 +1893,7 @@ const AddBox = ({
                             updateExistingContent(
                               index,
                               "price",
-                              e.target.value
+                              e.target.value,
                             )
                           }
                           onBlur={(e) => {
@@ -1882,6 +1930,16 @@ const AddBox = ({
                           <FlagPopup item={item} />
                         </div>
                         <div
+                          title="Add item to commonly used"
+                          className={styles.trash}
+                          onClick={() => uploadCommon(index)}
+                          style={{
+                            cursor: "pointer",
+                          }}
+                        >
+                          {uploadingCommon == index ? <BeatLoader size={5}/> : <BsDatabaseAdd />}
+                        </div>
+                        <div
                           className={styles.trash}
                           onClick={() => handleDropdownToggle(index)}
                           style={{
@@ -1892,11 +1950,11 @@ const AddBox = ({
                           data-dropdown
                         >
                           {item.removed ? (
-                            <FaBoxOpen  title="Item removed from box"/>
+                            <FaBoxOpen title="Item removed from box" />
                           ) : item.boxId === box._id || !item.boxId ? (
-                            <RiSwapBoxLine  title="Change item boxes"/>
+                            <RiSwapBoxLine title="Change item boxes" />
                           ) : (
-                            <RiSwapBoxFill title="tem box has been changed"/>
+                            <RiSwapBoxFill title="tem box has been changed" />
                           )}
                         </div>
 
@@ -1981,12 +2039,12 @@ const AddBox = ({
                                     updateExistingContent(
                                       index,
                                       "removed",
-                                      false
+                                      false,
                                     );
                                     updateExistingContent(
                                       index,
                                       "boxId",
-                                      b._id
+                                      b._id,
                                     );
                                     setIsDropdownOpen(null);
                                     setDropdownSearchTerm("");
@@ -2168,9 +2226,7 @@ const AddBox = ({
                   className={globals.table}
                 >
                   <tbody>
-                    <tr
-
-                    >
+                    <tr>
                       <td
                         className={globals.sm}
                         style={{
@@ -2364,7 +2420,7 @@ const AddBox = ({
                           }}
                         />
                       </td>
-                      <td >
+                      <td>
                         <input
                           type="text"
                           pattern="^\d*\.?\d*$"
@@ -2694,7 +2750,7 @@ const AddBox = ({
                       }
                     } else {
                       newVisibility = newVisibility.filter(
-                        (item) => item !== "public"
+                        (item) => item !== "public",
                       );
                     }
                     setVisibilityWithTracking(newVisibility); // Use tracking function
@@ -2721,7 +2777,7 @@ const AddBox = ({
                       }
                     } else {
                       newVisibility = newVisibility.filter(
-                        (item) => item !== "sale"
+                        (item) => item !== "sale",
                       );
                     }
                     setVisibilityWithTracking(newVisibility);
