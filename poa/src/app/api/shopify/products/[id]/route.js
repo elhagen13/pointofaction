@@ -9,6 +9,7 @@ const COLLECTION_NAME = "products";
 const ALLOWED_ORIGINS = [
   "https://pointofaction.com",
   "https://0xk9cu-sz.myshopify.com",
+  "https://point-of-action-ykrpsk9r.myshopify.com",
   "http://127.0.0.1:9292",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
@@ -100,19 +101,36 @@ export async function GET(request, { params }) {
       .aggregate([
         {
           $match: {
-            shopify_id: id,
+            shopifyID: { $regex: id },
+          },
+        },
+        {
+          $addFields: {
+            templateObjectId: {
+              $convert: {
+                input: "$templateId",
+                to: "objectId",
+                onError: "$templateId", // keep the original if it can't convert
+                onNull: null,
+              },
+            },
           },
         },
         {
           $lookup: {
             from: "print_templates",
-            localField: "template_id",
+            localField: "templateObjectId",
             foreignField: "_id",
             as: "templateInfo",
           },
         },
+        {
+          $project: { templateObjectId: 0 }, // drop the helper field from the output
+        },
       ])
       .toArray();
+
+    console.log(product);
 
     if (!product) {
       return Response.json(
