@@ -7,14 +7,19 @@ const COLLECTION_NAME = "products";
 
 // Add your actual Shopify storefront domains here.
 const ALLOWED_ORIGINS = [
+  // Production
   "https://pointofaction.com",
+  "https://www.pointofaction.com",
+
+  // Shopify
   "https://0xk9cu-sz.myshopify.com",
   "https://point-of-action-ykrpsk9r.myshopify.com",
-  "http://127.0.0.1:9292",
+
+  // Development
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-  "http://127.0.0.1:9292",
   "http://localhost:9292",
+  "http://127.0.0.1:9292",
 ];
 
 let cachedClient = null;
@@ -59,7 +64,6 @@ function getCorsHeaders(request) {
 
   return headers;
 }
-
 // Handle browser preflight requests
 export async function OPTIONS(request) {
   const headers = getCorsHeaders(request);
@@ -130,9 +134,7 @@ export async function GET(request, { params }) {
       ])
       .toArray();
 
-    console.log(product);
-
-    if (!product) {
+    if (!product.length) {
       return Response.json(
         {
           success: false,
@@ -152,10 +154,7 @@ export async function GET(request, { params }) {
       }),
       {
         status: 200,
-        headers: {
-          ...headers,
-          "Content-Type": "application/json",
-        },
+        headers
       },
     );
   } catch (error) {
